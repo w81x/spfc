@@ -1,0 +1,9 @@
+networkx==3.5
+numpy==2.4.4
+pandas==2.2.3
+matplotlib==3.10.0
+scipy==1.17.1
+tqdm==4.67.1
+openpyxl==3.1.5
+psutil==5.9.0
+EoN==1.2

@@ -4,7 +4,7 @@ from EoN import fast_SIR
 
 def F_influence(G, beta, samples, gamma, tmax=30):
     """计算节点的真实影响力F"""
-    from tqdm import tqdm  # 在函数内部导入以避免循环导入
+    from tqdm import tqdm
 
     lambda_0 = gamma
     F = {}

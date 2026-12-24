@@ -8,7 +8,8 @@ from utils import load_centralities_from_excel, cal_Kendall_tau_coefficient
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def run_kendall_vs_beta_experiment(G, network_name, methods, network_dir, beta_th, gamma, sir_samples, tmax):
+def run_kendall_vs_beta_experiment(G, network_name, methods, network_dir, beta_th, gamma, sir_samples, tmax,
+                                   save_dir=None):
     """运行肯德尔系数随感染率变化实验并绘图"""
     nodes = sorted(G.nodes())
     print(f"为 {network_name} 生成感染率与Kendall系数关系图...")
@@ -29,11 +30,11 @@ def run_kendall_vs_beta_experiment(G, network_name, methods, network_dir, beta_t
             Y_beta_sorted = [F_beta[node] for node in excel_nodes]
 
             tau_results[name].append(cal_Kendall_tau_coefficient(values, Y_beta_sorted))
-    # 计算每个方法在所有感染率下的Kendall值平均值
-    tau_avg_results = {
+    # 新增：计算每个方法在所有感染率下的Kendall值平均值
+    tau_avg_results = {  # 新增代码块
         method: np.mean(tau_list) for method, tau_list in tau_results.items()
-        if len(tau_list) > 0
-    }
+        if len(tau_list) > 0  # 避免空列表报错
+    }  # 新增代码块
     # 绘制关系图
     plt.figure(figsize=(10, 7), dpi=150)
     markers = ['o', '>', 'o', 'p', 'v', '*', 's', 'D', 'h', '^']
@@ -55,7 +56,7 @@ def run_kendall_vs_beta_experiment(G, network_name, methods, network_dir, beta_t
 
     plt.xlabel(r'$\beta/\beta_c$', fontsize=21)
     plt.ylabel(r'$\tau$', fontsize=21)
-    # 在原有范围基础上，两边各增加 0.05*beta_th 的距离
+    # 在原有范围基础上，两边各增加 0.05*beta_th 的距离（可根据需要调整数值）
     offset = 0.05 * beta_th  # 偏移量，控制两边留白大小
     plt.xlim(beta_start - offset, beta_end + offset)
 
@@ -93,7 +94,9 @@ def run_kendall_vs_beta_experiment(G, network_name, methods, network_dir, beta_t
     plt.gca().xaxis.set_minor_locator(MultipleLocator(0.1 * beta_th))
     plt.tight_layout(pad=3)
     plt.gca().tick_params(axis='both', which='major', labelsize=18)  # 主刻度
-    save_path = os.path.join(BASE_DIR, "picture1", f"{network_name}_Kendall.png")
+    out_dir = save_dir if save_dir is not None else os.path.join(BASE_DIR, "picture1")
+    os.makedirs(out_dir, exist_ok=True)
+    save_path = os.path.join(out_dir, f"{network_name}_Kendall.png")
     plt.savefig(save_path, dpi=300, bbox_inches='tight')
     plt.close()
 

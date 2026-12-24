@@ -11,8 +11,7 @@ import pandas as pd
 from base_centralities import *
 from extended_centralities import *
 from EoN import fast_SIR
-from utils import (read_csv, read_txt, load_matrix_market,
-                   load_centralities_from_excel, cal_Kendall_tau_coefficient)
+from utils import *
 from tqdm import tqdm
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -20,12 +19,15 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 plt.rcParams["font.sans-serif"] = ["SimHei", "Microsoft YaHei", "DejaVu Sans"]
 plt.rcParams["font.family"] = "sans-serif"
 plt.rcParams["axes.unicode_minus"] = False
-os.makedirs(os.path.join(BASE_DIR, 'picture2'), exist_ok=True)
 os.makedirs(os.path.join(BASE_DIR, 'centrality_data'), exist_ok=True)
 os.makedirs(os.path.join(BASE_DIR, 'gamma_data'), exist_ok=True)
 
-
+def _compute_dc(G):
+    """DC 中心性"""
+    return dict(nx.degree_centrality(G))
+    
 def F_influence_multi_gamma(G, beta, samples, gamma_values, tmax=20):
+    """一次遍历计算所有 γ 值对应的真实影响力 F"""
     F_all = {gamma: {} for gamma in gamma_values}
     nodes = list(G.nodes())
     for node in tqdm(nodes, desc="计算F(γ)"):
@@ -45,7 +47,7 @@ if __name__ == "__main__":
     centrality_dir = os.path.join(BASE_DIR, "centrality_data")
     gamma_data_dir = os.path.join(BASE_DIR, "gamma_data")
 
-    # 网络配置
+    # ========== 网络配置 ==========
     networks = {
         "jazz":               {"loader": nx.read_gml,        "args": (os.path.join(BASE_DIR, "networks", "jazz_new.gml"),)},
         "NS_sub":             {"loader": nx.read_gml,        "args": (os.path.join(BASE_DIR, "networks", "NS_sub_new.gml"),)},
@@ -58,22 +60,21 @@ if __name__ == "__main__":
         "CA-CondMat":         {"loader": read_txt,           "args": (os.path.join(BASE_DIR, "networks", "CA-CondMat.txt"),)},
     }
 
-    # 中心性方法
+    # ========== 中心性方法 ==========
     centrality_functions = {
-        "BC":     calculate_bc,
-        "k-shell": calculate_k_shell,
-        "CC":     calculate_cc,
-        "DC":     lambda G: dict(nx.degree_centrality(G)),
-        "ILC":    calculate_ILC,
-        "LASPN":  calculate_LASPN,
-        "NHGS":   calculate_NHGS,
-        "DKBC":   calculate_dkbc,
-        "SIGM":   calculate_sigms,
-        "SPFC":   calculate_SPFC,
+        "BC": calculate_bc,  
+        "k-shell": calculate_k_shell,  
+        "CC": calculate_cc,  
+        "DC": _compute_dc,  
+        #添加其他中心性方法对比
+
+
+
+        "SPFC": calculate_SPFC,
     }
     methods = list(centrality_functions.keys())
 
-    # γ 取值范围
+    # ========== γ 取值范围 ==========
     gamma_values = [0.1, 0.25, 0.5, 0.75, 1.0]
 
     # 汇总存储
@@ -129,6 +130,7 @@ if __name__ == "__main__":
                     tau = cal_Kendall_tau_coefficient(values, F_sorted)
                     tau_results[name].append(tau)
 
+            # ========== 保存每网络逐点 CSV ==========
             net_gamma_dir = os.path.join(gamma_data_dir, network_name)
             os.makedirs(net_gamma_dir, exist_ok=True)
             gamma_rows = []
@@ -138,6 +140,7 @@ if __name__ == "__main__":
                         "network": network_name, "method": method,
                         "gamma": gamma, "tau": round(tau_list[gi], 6)
                     })
+                # 平均值
                 gamma_rows.append({
                     "network": network_name, "method": method,
                     "gamma": "avg", "tau": round(np.mean(tau_list), 6)
@@ -166,7 +169,7 @@ if __name__ == "__main__":
             plt.gca().tick_params(axis='both', which='major', labelsize=14)
             plt.tight_layout(pad=3)
 
-            save_path = os.path.join(BASE_DIR, "picture2", f"{network_name}_gamma_sensitivity.png")
+            save_path = os.path.join(net_gamma_dir, f"{network_name}_gamma_sensitivity.png")
             plt.savefig(save_path, dpi=300, bbox_inches='tight')
             plt.close()
             print(f"已保存 γ 敏感性图到 {save_path}")
@@ -175,38 +178,9 @@ if __name__ == "__main__":
             print(f"\n{network_name} 各方法的 Kendall τ (γ=1):")
             for method in methods:
                 idx = gamma_values.index(1.0)
-                print(f"  {method}: {tau_results[method][idx]:.4f}")
+                print(f"  {method}: {tau_results[method][idx]:.6f}")
 
         except Exception as e:
             print(f"处理网络 '{network_name}' 时出错: {str(e)}")
             import traceback
             traceback.print_exc()
-
-    #汇总保存
-    print("\n\n===== 汇总 γ 敏感性分析结果 =====")
-    if all_gamma_summary:
-        gamma_all = pd.concat(all_gamma_summary, ignore_index=True)
-        gamma_all.to_csv(os.path.join(gamma_data_dir, "all_networks_gamma_sensitivity.csv"),
-                         index=False, encoding="utf-8-sig", float_format="%.6f")
-        print(f"已保存 γ 敏感性分析总表到 {gamma_data_dir}/all_networks_gamma_sensitivity.csv")
-
-    # 打印 γ 变化对 τ 的影响幅度（全网络平均）
-    print("\n\n===== γ 变化对 τ 的影响幅度（各方法在全网络上的平均） =====")
-    if all_gamma_summary:
-        combined = pd.concat(all_gamma_summary, ignore_index=True)
-        print(f"{'Method':<10}", end="")
-        for g in gamma_values:
-            print(f" γ={g:<5}", end="")
-        print("  max|Δτ|")
-        for method in methods:
-            print(f"{method:<10}", end="")
-            method_taus = []
-            for g in gamma_values:
-                subset = combined[(combined["method"] == method) & (combined["gamma"] == g)]
-                avg_t = subset["tau"].mean() if len(subset) > 0 else 0
-                method_taus.append(avg_t)
-                print(f" {avg_t:.4f}", end="")
-            max_delta = max(method_taus) - min(method_taus) if method_taus else 0
-            print(f"  {max_delta:.4f}")
-
-    print("\n===== γ 敏感性分析完成 =====")

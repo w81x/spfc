@@ -9,15 +9,13 @@ from matplotlib import pyplot as plt
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 def precompute_graph_info(G):
+    """预计算度数、邻居列表和邻居集合"""
     degrees = dict(G.degree())
     neighbors_list = {n: list(G.neighbors(n)) for n in G.nodes()}
     neighbors_set = {n: set(neighbors_list[n]) for n in G.nodes()}
     return degrees, neighbors_list, neighbors_set
 
-
-
-# 计算 ED
-
+# 1. 计算 ED（扩展度）
 def calculate_ED(G, degrees, neighbors_list):
     ED = {}
     for node in G.nodes():
@@ -29,10 +27,7 @@ def calculate_ED(G, degrees, neighbors_list):
             ED[node] = d_i + neighbor_sum
     return ED
 
-
-
-# 计算 SHC
-
+# 2. 计算 SHC（结构洞约束）
 def calculate_SHC(G, degrees, neighbors_set):
     SHC = {}
     for i in G.nodes():
@@ -53,10 +48,7 @@ def calculate_SHC(G, degrees, neighbors_set):
         SHC[i] = total
     return SHC
 
-
-
-# 计算 k-shell
-
+# 3. 计算 k-shell 信息
 def calculate_k_shell_info(G, neighbors_list):
     degrees = {n: G.degree(n) for n in G.nodes()}
     buckets = defaultdict(set)
@@ -75,7 +67,6 @@ def calculate_k_shell_info(G, neighbors_list):
         nodes_removed_this_k = []
 
         while True:
-
             nodes_to_remove = []
             for d in range(0, k + 1):
                 if d in buckets:
@@ -115,10 +106,7 @@ def calculate_k_shell_info(G, neighbors_list):
 
     return k_shell, removal_iteration, total_iterations_per_k
 
-
-
-#  计算 CKS
-
+# 4. 计算 CKS
 def calculate_CKS(G, k_shell, removal_iteration, total_iterations_per_k):
     CKS = {}
     for node in G.nodes():
@@ -134,9 +122,7 @@ def calculate_CKS(G, k_shell, removal_iteration, total_iterations_per_k):
             CKS[node] = k * (1 + n_iter / m_iter)
     return CKS
 
-
-# 计算 SNC
-
+# 5. 计算 SNC
 def calculate_SNC(G, neighbors_list, CKS):
     SNC = {}
     for i in G.nodes():
@@ -147,10 +133,7 @@ def calculate_SNC(G, neighbors_list, CKS):
         SNC[i] = total
     return SNC
 
-
-
-#计算 SBFC
-
+# 6. 计算 SBFC
 def calculate_SBFC(G):
     degrees, neighbors_list, neighbors_set = precompute_graph_info(G)
     ED = calculate_ED(G, degrees, neighbors_list)
@@ -170,9 +153,7 @@ def calculate_SBFC(G):
 
     return SBFC
 
-
-# 计算 PDC
-
+# 7. 计算 PDC
 def calculate_PDC(G):
     if not G.nodes():
         return {}
@@ -240,10 +221,7 @@ def calculate_PDC(G):
 
     return PDC
 
-
-
-# SPFC 计算
-
+# 8. 最终 SPFC 计算
 def calculate_SPFC(G):
     if not G.nodes():
         return {}

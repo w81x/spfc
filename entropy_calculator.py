@@ -10,7 +10,7 @@ def calculate_information_entropy(G):
             continue
         neighbor_degrees = [G.degree(neigh) for neigh in neighbors]
         total = sum(neighbor_degrees)
-
+        # 计算熵（香农熵公式：H = -Σ(p_i * log2(p_i))）
         p = [d / total for d in neighbor_degrees]
         h = -sum(pi * np.log2(pi) for pi in p if pi > 0)
         entropy[node] = h

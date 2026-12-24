@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# IDE
+.idea/
+.vscode/
+.trae/
+.screenshots/
+*.iml
+
+# 运行输出（体积大且可由脚本重新生成）
+centrality_data/
+gamma_data/
+experiment_results/
+picture1/
+*.xlsx
+
+# 系统文件
+.DS_Store
+Thumbs.db

@@ -22,7 +22,7 @@ def cal_Jaccard_coefficient(list1, list2, k):
 
 
 def run_jaccard_vs_topk_experiment(G, network_name, methods, network_dir, beta, gamma, sir_samples, tmax,
-                                   k_min=5, k_max=100, k_step=5):
+                                   k_min=5, k_max=100, k_step=5, save_dir=None):
     """运行Jaccard系数随top-k变化实验并绘图"""
     nodes = sorted(G.nodes())
     N = len(nodes)
@@ -84,8 +84,8 @@ def run_jaccard_vs_topk_experiment(G, network_name, methods, network_dir, beta, 
         min_jaccard = min(all_jaccard_values)
         max_jaccard = max(all_jaccard_values)
         padding = 0.1 * (max_jaccard - min_jaccard)
-        min_jaccard = max(0.0, min_jaccard - padding)
-        max_jaccard = min(1.0, max_jaccard + padding)
+        min_jaccard = max(0.0, min_jaccard - padding)  # Jaccard系数不能小于0
+        max_jaccard = min(1.0, max_jaccard + padding)  # Jaccard系数不能大于1
 
     plt.ylim(min_jaccard, max_jaccard)
 
@@ -102,8 +102,9 @@ def run_jaccard_vs_topk_experiment(G, network_name, methods, network_dir, beta, 
     plt.tight_layout(pad=3)
     plt.gca().tick_params(axis='both', which='major', labelsize=18)
 
-    save_path = os.path.join(BASE_DIR, "picture1", f"{network_name}_Jaccard.png")
-    os.makedirs(os.path.dirname(save_path), exist_ok=True)
+    out_dir = save_dir if save_dir is not None else os.path.join(BASE_DIR, "picture1")
+    os.makedirs(out_dir, exist_ok=True)
+    save_path = os.path.join(out_dir, f"{network_name}_Jaccard.png")
     plt.savefig(save_path, dpi=300, bbox_inches='tight')
     plt.close()
 
@@ -111,7 +112,7 @@ def run_jaccard_vs_topk_experiment(G, network_name, methods, network_dir, beta, 
 
 
 def run_jaccard_comparison_experiment(G, network_name, methods, network_dir, beta, gamma, sir_samples, tmax,
-                                      k_values=None):
+                                      k_values=None, save_dir=None):
     """运行多k值Jaccard系数对比实验"""
     if k_values is None:
         k_values = [10, 25, 50, 100]
@@ -158,7 +159,9 @@ def run_jaccard_comparison_experiment(G, network_name, methods, network_dir, bet
     plt.ylim(0, 1)
 
     plt.tight_layout()
-    save_path = os.path.join(BASE_DIR, "picture1", f"{network_name}_Jaccard系数对比图.png")
+    out_dir = save_dir if save_dir is not None else os.path.join(BASE_DIR, "picture1")
+    os.makedirs(out_dir, exist_ok=True)
+    save_path = os.path.join(out_dir, f"{network_name}_Jaccard系数对比图.png")
     plt.savefig(save_path, dpi=300, bbox_inches='tight')
     plt.close()
 
